@@ -9,6 +9,8 @@ export const STEP = 1 / 60;
 
 export const SEASONS = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'];
 export const SEASON_DAYS = 28;
+/** The harvest festival falls on day 21 of every season: every price doubles for that one day. */
+export const FESTIVAL_DAY = 21;
 export const WEATHERS = ['SUNNY', 'CLOUDY', 'RAIN'];
 
 export const PALETTE = {
@@ -46,7 +48,7 @@ export const BEST_KEY = 'rootbound.bestCoins';
 
 // ---- layout: top bar / bottom bar (garden scene) ----
 export const TOPBAR = { height: 64 };
-export const BOTTOMBAR = { top: 596, height: 124 }; // v2: 10px taller so SEEDS / HARVEST fit 4 rows + the season strip
+export const BOTTOMBAR = { top: 596, height: 124 }; // 10px taller so SEEDS / HARVEST fit 4 rows + the season strip
 
 // ---- garden beds: plot centres in logical pixels, matched to the painted beds ----
 // Bed 0 = left bed (painted sprouts), bed 1 = middle bed (painted leafy), bed 2 = right bed

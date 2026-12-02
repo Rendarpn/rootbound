@@ -4,9 +4,10 @@
 // crops, keep them watered, and breed two parents into new hybrids: thirty-two
 // varieties in all, from common to legendary, each with its own days to grow.
 // Sell the harvest at a market whose prices shift every day, with one wanted
-// crop paying a bonus, and spend the coins on tool upgrades. Water and soil
-// carry over to the next day, and every season ends with a report before the
-// next one begins.
+// crop paying a bonus, and spend the coins on tool upgrades. On day 21 of
+// every season the harvest festival doubles every price for one day. Water
+// and soil carry over to the next day, and every season ends with a report
+// before the next one begins.
 //
 // This file is the entrypoint the grader runs. It copies the playable game
 // (game/, plain static files a desktop browser loads offline) and the four

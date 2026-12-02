@@ -79,7 +79,7 @@ async function boot() {
       ui.topMiddle = 'BREEDING LAB  •  32 VARIETIES';
     } else if (screen === SCREEN_MARKET) {
       ui.topLabel = 'MARKET';
-      ui.topMiddle = '';
+      ui.topMiddle = world.state.festival ? 'HARVEST FESTIVAL — ALL PRICES ×2' : '';
     } else if (screen === SCREEN_REPORT) {
       ui.topLabel = 'SEASON REPORT';
       ui.topMiddle = '';
@@ -179,7 +179,7 @@ async function boot() {
       ui.topMiddle = 'BREEDING LAB  •  32 VARIETIES';
     } else if (ui.screen === SCREEN_MARKET) {
       ui.topLabel = 'MARKET';
-      ui.topMiddle = '';
+      ui.topMiddle = world.state.festival ? 'HARVEST FESTIVAL — ALL PRICES ×2' : '';
     } else if (ui.screen === SCREEN_REPORT) {
       ui.topLabel = 'SEASON REPORT';
       ui.topMiddle = '';

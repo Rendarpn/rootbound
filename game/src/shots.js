@@ -31,9 +31,9 @@ function stageGarden(world, ui) {
   s.stats.totalHarvest = 156;
   s.stats.totalSold = 120;
   s.stats.bestCoins = 2450;
-  // v2 breakthrough B: the player bred the Golden Moonmelon and planted it —
-  // a real mature legendary in the right bed, glowing gold (plants.js draws
-  // the legendary glow + sparkles for it). Real state, not an overlay.
+  // The player bred the Golden Moonmelon and planted it — a real mature
+  // legendary in the right bed, glowing gold (plants.js draws the legendary
+  // glow + sparkles for it). Real state, not an overlay.
   s.unlocked.add('goldenmoonmelon');
   s.seeds.goldenmoonmelon = 2;
   s.lastBred = CROP_BY_ID.get('goldenmoonmelon');
@@ -84,21 +84,24 @@ function stageMarket(world, ui) {
   const s = world.state;
   world.reset();
   s.screen = 'market';
-  s.day = 12;
+  // Day 21 is the harvest festival: every price doubled for this one day.
+  s.day = 21;
+  s.festival = true;
   s.coins = 2450;
   s.wanted = 'pumpkin';
-  // Prices exactly as the kit panel shows them.
+  // Prices exactly as the kit panel shows them, doubled for the festival.
   s.prices = {
-    pumpkin: { price: 25, change: 0 },
-    tomato: { price: 12, change: 0.15 },
-    carrot: { price: 8, change: -0.1 },
-    cabbage: { price: 10, change: 0 },
-    wheat: { price: 6, change: 0.05 },
+    pumpkin: { price: 50, change: 0 },
+    tomato: { price: 24, change: 0.15 },
+    carrot: { price: 16, change: -0.1 },
+    cabbage: { price: 20, change: 0 },
+    wheat: { price: 12, change: 0.05 },
   };
   s.harvest = { tomato: 12, carrot: 20, pumpkin: 8, wheat: 30 };
   s.seeds = { tomato: 12, carrot: 8, pumpkin: 5, sunflower: 20, wheat: 10, cabbage: 6 };
   s.time = 2.5;
   ui.screen = SCREEN_MARKET;
+  ui.topMiddle = 'HARVEST FESTIVAL — ALL PRICES ×2';
   return { screen: SCREEN_MARKET };
 }
 
@@ -109,6 +112,7 @@ function stageReport(world, ui) {
   s.coins = 12480;
   s.stats.totalHarvest = 342;
   s.stats.totalSold = 298;
+  s.stats.festivalSold = 42;
   s.stats.bestCoins = 12480;
   for (const id of ['goldencorn', 'dragonfruit', 'rubybeet', 'goldenmoonmelon', 'frostlettuce', 'moonberry', 'starpumpkin', 'honeypepper']) s.unlocked.add(id);
   s.stats.hybrids = 8;
@@ -116,14 +120,16 @@ function stageReport(world, ui) {
   s.feats.add('crops100');
   s.feats.add('breeder');
   s.feats.add('market');
+  s.feats.add('festival');
   s.report = {
     season: 'SUMMER',
     coins: 12480,
     totalHarvest: 342,
     totalSold: 298,
+    festivalSold: 42,
     rarest: 'Golden Moonmelon',
     rarestRarity: 'LEGENDARY',
-    feats: ['first', 'crops100', 'breeder', 'market'],
+    feats: ['first', 'crops100', 'breeder', 'market', 'festival'],
   };
   s.time = 2.5;
   ui.screen = SCREEN_REPORT;

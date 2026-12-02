@@ -3,10 +3,12 @@
 // weather, the water level and the soil level that both carry over to the next
 // day, the seed bag and the harvest basket, the daily prices with one wanted
 // crop paying a bonus, the unlocked hybrids, the three tool upgrades, the
-// feats earned and the season report. Plots grow through their stages here;
+// feats earned and the season report. The harvest festival on day 21 of every
+// season doubles every price for that one day, and selling during it counts
+// toward the festival feat. Plots grow through their stages here;
 // step() moves only the animation clock, days move only through endDay(), so
 // a day always ends cleanly. No drawing and no browser in this file.
-import { BEDS, SEASONS, SEASON_DAYS } from './config.js';
+import { BEDS, FESTIVAL_DAY, SEASONS, SEASON_DAYS } from './config.js';
 import { CROP_BY_ID, CROPS } from './crops.js';
 
 export const EVENT_PLANT = 1;
@@ -24,6 +26,7 @@ export const FEATS = [
   { id: 'crops100', name: '100 CROPS', test: (s) => s.stats.totalHarvest >= 100 },
   { id: 'breeder', name: 'MASTER BREEDER', test: (s) => s.stats.hybrids >= 8 },
   { id: 'market', name: 'MARKET KING', test: (s) => s.stats.totalSold >= 250 },
+  { id: 'festival', name: 'FESTIVAL SELLER', test: (s) => s.stats.festivalSold >= 10 },
 ];
 
 export const UPGRADES = [
@@ -67,7 +70,8 @@ export function createWorld(random) {
     selectedSeed: 'tomato',
     prices: {},
     wanted: 'pumpkin',
-    stats: { totalHarvest: 0, totalSold: 0, totalEarned: 0, hybrids: 0, bestCoins: 120 },
+    festival: false,
+    stats: { totalHarvest: 0, totalSold: 0, totalEarned: 0, hybrids: 0, bestCoins: 120, festivalSold: 0 },
     feats: new Set(),
     upgrades: { tank: false, soil: false, can: false },
     report: null,
@@ -108,7 +112,8 @@ export function createWorld(random) {
     state.harvest = {};
     state.unlocked = new Set(CROPS.filter((c) => !c.hybrid).map((c) => c.id));
     state.selectedSeed = 'tomato';
-    state.stats = { totalHarvest: 0, totalSold: 0, totalEarned: 0, hybrids: 0, bestCoins: 120 };
+    state.festival = false;
+    state.stats = { totalHarvest: 0, totalSold: 0, totalEarned: 0, hybrids: 0, bestCoins: 120, festivalSold: 0 };
     state.feats = new Set();
     state.upgrades = { tank: false, soil: false, can: false };
     state.report = null;
@@ -141,6 +146,8 @@ export function createWorld(random) {
       let mult = 1 + change;
       if (crop.id === state.wanted) mult += 0.4;
       if (crop.season === season()) mult += 0.2;
+      // Festival day doubles every price, on top of the wanted bonus.
+      if (state.festival) mult *= 2;
       state.prices[crop.id] = { price: Math.max(1, Math.round(crop.price * mult)), change };
     }
   }
@@ -314,6 +321,7 @@ export function createWorld(random) {
     state.coins += total;
     state.stats.totalSold += count;
     state.stats.totalEarned += total;
+    if (state.festival) state.stats.festivalSold += count;
     state.stats.bestCoins = Math.max(state.stats.bestCoins, state.coins);
     state.toast = `Sold ${count} crops for ${total} coins`;
     state.toastT = 3;
@@ -374,9 +382,13 @@ export function createWorld(random) {
       finishSeason();
       return EVENT_DAY | EVENT_REPORT;
     }
+    // Day 21 is the harvest festival; the day after, prices are back to normal.
+    state.festival = state.day === FESTIVAL_DAY;
     rollWeather();
     rollMarket(false);
-    state.toast = `DAY ${state.day} — ${state.weather}${state.weather === 'RAIN' ? ', every bed watered free' : ''}`;
+    state.toast = state.festival
+      ? 'HARVEST FESTIVAL — ALL PRICES ×2 TODAY'
+      : `DAY ${state.day} — ${state.weather}${state.weather === 'RAIN' ? ', every bed watered free' : ''}`;
     state.toastT = 3;
     return EVENT_DAY;
   }
@@ -392,6 +404,7 @@ export function createWorld(random) {
       coins: state.coins,
       totalHarvest: state.stats.totalHarvest,
       totalSold: state.stats.totalSold,
+      festivalSold: state.stats.festivalSold,
       rarest: rarest ? rarest.name : '—',
       rarestRarity: rarest ? rarest.rarity : 'COMMON',
       feats: [...state.feats],

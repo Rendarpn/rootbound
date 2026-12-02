@@ -202,7 +202,7 @@ export function drawPlant(ctx, crop, growth, x, y, t, opts = {}) {
 
   if (stage === 0) {
     // Sprout: four bright leaves + a pale glow patch, big enough to read at
-    // judge size (v2: two small leaves vanished against the painted bed).
+    // judge size (two small leaves vanished against the painted bed).
     const brightLight = brighten(leafLight, 0.45);
     const brightDark = brighten(leafDark, 0.3);
     softDisc(ctx, 0, -2, 20, 9, brightLight, 0.3);
