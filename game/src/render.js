@@ -143,16 +143,20 @@ export function createRenderer(canvas, images) {
     ctx.fillStyle = PALETTE.topbarLine;
     ctx.fillRect(0, y, FIELD.width, 3);
 
-    // SEEDS panel: first 3 seed types the player actually holds, selected first.
-    panel(16, y + 10, 312, 94);
+    // SEEDS panel: the first 4 seed types the player actually holds, selected first (v2: was 3).
+    panel(16, y + 10, 312, 112);
     text('SEEDS', 30, y + 34, 19, PALETTE.gold, 'left', 900, 2);
     const held = CROPS.filter((c) => state.unlocked.has(c.id) && (state.seeds[c.id] || 0) > 0)
-      .sort((a, b) => (b.id === state.selectedSeed) - (a.id === state.selectedSeed)).slice(0, 3);
+      .sort((a, b) => (b.id === state.selectedSeed) - (a.id === state.selectedSeed)).slice(0, 4);
     held.forEach((crop, i) => {
       const ry = y + 50 + i * 20;
       drawCropIcon(ctx, crop, 40, ry - 4, 7);
       const sel = state.selectedSeed === crop.id;
       text(crop.name, 54, ry + 5, 14, sel ? PALETTE.gold : PALETTE.cream, 'left', 900, 0);
+      // v2: grow-time badge — a gold "3d" chip after the name, readable at full size.
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(132, ry - 8, 30, 16);
+      text(`${crop.days}d`, 147, ry + 5, 12, '#241a05', 'center', 900, 0);
       text(`×${state.seeds[crop.id]}`, 190, ry + 5, 14, PALETTE.gold, 'left', 900, 0);
       // +5 buy button
       const bx = 246, bw = 66;
@@ -173,18 +177,32 @@ export function createRenderer(canvas, images) {
     if (held.length === 0) text('No seeds — buy more with +5', 30, y + 62, 14, PALETTE.muted, 'left', 700, 0);
 
     // Calendar panel.
-    panel(344, y + 10, 360, 94);
-    text(`${SEASONS[state.seasonIndex]} — DAY ${state.day} / ${SEASON_DAYS}`, 524, y + 40, 24, PALETTE.cream, 'center', 900, 1);
+    panel(344, y + 10, 360, 112);
+    text(`${SEASONS[state.seasonIndex]} — DAY ${state.day} / ${SEASON_DAYS}`, 524, y + 36, 24, PALETTE.cream, 'center', 900, 1);
     ctx.fillStyle = '#0a120c';
-    ctx.fillRect(364, y + 52, 320, 14);
+    ctx.fillRect(364, y + 48, 320, 14);
     ctx.fillStyle = PALETTE.gold;
-    ctx.fillRect(366, y + 54, 316 * (state.day / SEASON_DAYS), 10);
-    text('WATER CARRIES TO TOMORROW  •  SOIL RESTS', 524, y + 90, 12, PALETTE.muted, 'center', 700, 1);
+    ctx.fillRect(366, y + 50, 316 * (state.day / SEASON_DAYS), 10);
+    // Season strip: all four seasons, the current one gold (v2 breakthrough C).
+    SEASONS.forEach((season, i) => {
+      const sx = 364 + i * 81;
+      const current = i === state.seasonIndex;
+      ctx.fillStyle = current ? PALETTE.gold : '#0a120c';
+      ctx.fillRect(sx, y + 70, 76, 20);
+      if (!current) {
+        ctx.strokeStyle = '#3a4a3f';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx + 0.5, y + 70.5, 75, 19);
+      }
+      text(season, sx + 38, y + 85, 11, current ? '#241a05' : PALETTE.muted, 'center', 900, 1);
+    });
+    // v2: spacing 0 — with letterSpacing this line overflowed both panel edges.
+    text('WATER CARRIES TO TOMORROW  •  SOIL RESTS', 524, y + 108, 12, PALETTE.muted, 'center', 700, 0);
 
     // HARVEST panel.
-    panel(720, y + 10, 288, 94);
+    panel(720, y + 10, 288, 112);
     text('HARVEST', 734, y + 34, 19, PALETTE.gold, 'left', 900, 2);
-    const harv = Object.entries(state.harvest).filter(([, n]) => n > 0).slice(0, 3);
+    const harv = Object.entries(state.harvest).filter(([, n]) => n > 0).slice(0, 4);
     harv.forEach(([id, n], i) => {
       const crop = CROP_BY_ID.get(id);
       const ry = y + 50 + i * 20;
@@ -223,12 +241,16 @@ export function createRenderer(canvas, images) {
         if (plot.cropId) {
           const crop = CROP_BY_ID.get(plot.cropId);
           const stage = plot.growth >= 1 ? 3 : plot.growth >= 0.66 ? 2 : plot.growth >= 0.33 ? 1 : 0;
-          // Sprouts sit straight on the painted bed (it already looks like
-          // tilled soil); bigger plants get a soft soil patch under them.
-          if (stage >= 1) soilMound(ctx, at.x, at.y, 52, 17, plot.watered);
-          drawPlant(ctx, crop, plot.growth, at.x, at.y - 4, state.time, { watered: plot.watered, pest: plot.pest });
+          // The right bed is painted dense — smaller code plants sit in its
+          // gaps instead of pasting big leaves over the painted pumpkins (v2).
+          const bedScale = b === 2 ? 0.8 : 1;
+          // A soft soil patch grounds every plant; sprouts get a smaller,
+          // flatter one so they still read as young (v2: sprouts had none).
+          if (stage >= 1) soilMound(ctx, at.x, at.y, 52 * bedScale, 17, plot.watered);
+          else soilMound(ctx, at.x, at.y, 40 * bedScale, 11, plot.watered);
+          drawPlant(ctx, crop, plot.growth, at.x, at.y - 4, state.time, { watered: plot.watered, pest: plot.pest, scale: bedScale });
           if (plot.growth >= 1) {
-            glow(ctx, at.x, at.y - 40, 40, '#f2c94c', 0.18 + Math.sin(state.time * 3 + at.x) * 0.06);
+            glow(ctx, at.x, at.y - 40, 40 * bedScale, '#f2c94c', 0.18 + Math.sin(state.time * 3 + at.x) * 0.06);
           } else if (plot.watered) {
             text('WATERED', at.x, at.y - 66, 11, '#8ec8ff', 'center', 900, 1);
           }
@@ -351,14 +373,18 @@ export function createRenderer(canvas, images) {
         drawCropIcon(ctx, crop, cx + 16, cy + 29, 10);
         const name = fitText(crop.name, cw - 36, 13);
         text(name.text, cx + 32, cy + 24, name.size, PALETTE.cream, 'left', 900, 0);
-        text(crop.rarity, cx + 32, cy + 43, 10, rarityColor(crop.rarity), 'left', 900, 1);
+        // v2: grow time on every card — "RARE · 6d".
+        text(`${crop.rarity} · ${crop.days}d`, cx + 32, cy + 43, 10, rarityColor(crop.rarity), 'left', 900, 1);
       } else {
         text('?', cx + 16, cy + 36, 20, '#5a6a5f', 'center', 900, 0);
         const name = fitText(crop.name, cw - 36, 13);
         text(name.text, cx + 32, cy + 24, name.size, '#8a938a', 'left', 900, 0);
+        // v2: recipe on two lines so it never truncates to "…", days on line 2.
         const [a, b] = crop.parents;
-        const recipe = fitText(`${CROP_BY_ID.get(a).name} × ${CROP_BY_ID.get(b).name}`, cw - 36, 9, 700, 7);
-        text(recipe.text, cx + 32, cy + 43, recipe.size, '#6a7a6f', 'left', 700, 0);
+        const line1 = fitText(`${CROP_BY_ID.get(a).name} ×`, cw - 36, 9, 700, 7);
+        const line2 = fitText(`${CROP_BY_ID.get(b).name} · ${crop.days}d`, cw - 36, 9, 700, 7);
+        text(line1.text, cx + 32, cy + 39, line1.size, '#6a7a6f', 'left', 700, 0);
+        text(line2.text, cx + 32, cy + 52, line2.size, '#6a7a6f', 'left', 700, 0);
       }
       const selA = ui.breedA === crop.id;
       const selB = ui.breedB === crop.id;
@@ -379,16 +405,19 @@ export function createRenderer(canvas, images) {
     goldButton(540, sy + 12, 200, 64, 'BREED  ✦', 26, !!canBreed);
     buttons.push({ x: 540, y: sy + 12, w: 200, h: 64, action: 'breed' });
     // Cost line on its own solid pill in the gap between grid and slots.
+    // v2: measured AND drawn with letterSpacing 0 — spacing 1 made the drawn
+    // text ~49px wider than the pill, clipping "C" and ")".
     const costText = 'COST: 1 + 1 SEEDS + 50 COINS  (100 FOR LEGENDARY)';
     ctx.font = font(12, 700);
-    const costW = ctx.measureText(costText).width + 36;
+    try { ctx.letterSpacing = '0px'; } catch { /* older canvas */ }
+    const costW = ctx.measureText(costText).width + 44;
     const costX = (FIELD.width - costW) / 2;
     ctx.fillStyle = '#0f1d15';
     ctx.fillRect(costX, 566, costW, 24);
     ctx.strokeStyle = '#5a6a55';
     ctx.lineWidth = 1;
     ctx.strokeRect(costX + 0.5, 566.5, costW - 1, 23);
-    text(costText, FIELD.width / 2, 583, 12, PALETTE.muted, 'center', 700, 1);
+    text(costText, FIELD.width / 2, 583, 12, PALETTE.muted, 'center', 700, 0);
     drawToast(state);
   }
 
@@ -419,7 +448,8 @@ export function createRenderer(canvas, images) {
       const ry = 196 + i * 48;
       drawCropIcon(ctx, crop, 48, ry + 8, 12);
       text(crop.name, 68, ry + 14, 17, PALETTE.cream, 'left', 900, 0);
-      text(`own ×${state.seeds[id] || 0}`, 68, ry + 34, 12, PALETTE.muted, 'left', 700, 0);
+      // v2: grow time on every shop row — "own ×12 · 3d to grow".
+      text(`own ×${state.seeds[id] || 0} · ${crop.days}d to grow`, 68, ry + 34, 12, PALETTE.muted, 'left', 700, 0);
       const cost = crop.seedCost * 5;
       ctx.fillStyle = '#2c4a34';
       ctx.fillRect(288, ry - 2, 92, 34);
@@ -510,6 +540,9 @@ export function createRenderer(canvas, images) {
     }
     goldButton(80, 500, 472, 62, 'NEXT SEASON  ▸', 28);
     buttons.push({ x: 80, y: 500, w: 472, h: 62, action: 'nextSeason' });
+    // v2: the next season, named — the 4-season cycle is visible, not implied.
+    const nextSeasonName = SEASONS[(state.seasonIndex + 1) % SEASONS.length];
+    text(`NEXT: ${nextSeasonName} — NEW PRICES, NEW WANTED CROP`, 80, 586, 14, PALETTE.gold, 'left', 900, 1);
     drawToast(state);
   }
 

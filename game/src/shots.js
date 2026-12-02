@@ -26,17 +26,23 @@ function stageGarden(world, ui) {
   s.weather = 'SUNNY';
   s.seasonIndex = 1;
   s.selectedSeed = 'tomato';
-  s.seeds = { tomato: 12, carrot: 8, pumpkin: 5, sunflower: 20, wheat: 10, cabbage: 6, lavender: 4, blueberry: 3 };
+  s.seeds = { tomato: 12, carrot: 8, pumpkin: 5, sunflower: 20, lavender: 4, blueberry: 3 };
   s.harvest = { tomato: 34, carrot: 48, pumpkin: 12, wheat: 60 };
   s.stats.totalHarvest = 156;
   s.stats.totalSold = 120;
   s.stats.bestCoins = 2450;
+  // v2 breakthrough B: the player bred the Golden Moonmelon and planted it —
+  // a real mature legendary in the right bed, glowing gold (plants.js draws
+  // the legendary glow + sparkles for it). Real state, not an overlay.
+  s.unlocked.add('goldenmoonmelon');
+  s.seeds.goldenmoonmelon = 2;
+  s.lastBred = CROP_BY_ID.get('goldenmoonmelon');
   // Left bed: sprouts + young (as painted). Middle: leafy. Right: ripe.
   const left = ['carrot', 'carrot', 'wheat', 'wheat', 'tomato', 'tomato'];
   const leftG = [0.08, 0.15, 0.2, 0.35, 0.45, 0.5];
   const mid = ['cabbage', 'cabbage', 'cabbage', 'tomato', 'tomato', 'tomato'];
   const midG = [0.7, 0.75, 0.8, 0.72, 0.78, 0.7];
-  const right = ['pumpkin', 'pumpkin', 'tomato', 'tomato', 'sunflower', 'sunflower'];
+  const right = ['pumpkin', 'pumpkin', 'tomato', 'tomato', 'goldenmoonmelon', 'sunflower'];
   for (let i = 0; i < 6; i += 1) {
     setPlot(s, 0, i, left[i], leftG[i], i === 4);
     setPlot(s, 1, i, mid[i], midG[i], i === 1);

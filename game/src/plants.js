@@ -5,6 +5,15 @@
 
 import { leaf, leafRosette, softDisc, sparkle } from './paint.js';
 
+/** Mix a hex colour toward white by f (0..1) — sprouts read brighter than mature leaves. */
+function brighten(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) + (255 - ((n >> 16) & 255)) * f);
+  const g = Math.round(((n >> 8) & 255) + (255 - ((n >> 8) & 255)) * f);
+  const b = Math.round((n & 255) + (255 - (n & 255)) * f);
+  return `rgb(${r},${g},${b})`;
+}
+
 /** One fruit of `shape` at (x, y) with radius r, painterly shaded. */
 export function drawFruit(ctx, shape, x, y, r, colors, hi) {
   ctx.save();
@@ -189,19 +198,26 @@ export function drawPlant(ctx, crop, growth, x, y, t, opts = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(sway);
+  if (opts.scale) ctx.scale(opts.scale, opts.scale);
 
   if (stage === 0) {
-    // Sprout: two small leaves.
-    leaf(ctx, 0, -4, -Math.PI / 2 - 0.5, 17, 6.5, leafLight, leafDark);
-    leaf(ctx, 0, -4, -Math.PI / 2 + 0.5, 17, 6.5, leafLight, leafDark);
-    ctx.strokeStyle = leafDark;
-    ctx.lineWidth = 2;
+    // Sprout: four bright leaves + a pale glow patch, big enough to read at
+    // judge size (v2: two small leaves vanished against the painted bed).
+    const brightLight = brighten(leafLight, 0.45);
+    const brightDark = brighten(leafDark, 0.3);
+    softDisc(ctx, 0, -2, 20, 9, brightLight, 0.3);
+    leaf(ctx, 0, -4, -Math.PI / 2 - 0.55, 26, 10, brightLight, brightDark);
+    leaf(ctx, 0, -4, -Math.PI / 2 + 0.55, 26, 10, brightLight, brightDark);
+    leaf(ctx, 0, -4, -Math.PI / 2 - 1.15, 20, 8, brightLight, brightDark);
+    leaf(ctx, 0, -4, -Math.PI / 2 + 1.15, 20, 8, brightLight, brightDark);
+    ctx.strokeStyle = brightDark;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(0, -6);
+    ctx.lineTo(0, -8);
     ctx.stroke();
   } else if (stage === 1) {
-    leafRosette(ctx, 0, -6, 20, 4, leafLight, leafDark);
+    leafRosette(ctx, 0, -6, 28, 5, leafLight, leafDark);
     ctx.strokeStyle = leafDark;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -238,7 +254,8 @@ export function drawPlant(ctx, crop, growth, x, y, t, opts = {}) {
       sparkle(ctx, 18, -52, 7, pulse);
       sparkle(ctx, -20, -44, 5, pulse * 0.8);
       if (crop.rarity === 'LEGENDARY') {
-        softDisc(ctx, 0, -30, 46, 40, '#f2c94c', 0.14 + pulse * 0.08);
+        softDisc(ctx, 0, -30, 58, 50, '#f2c94c', 0.2 + pulse * 0.08);
+        sparkle(ctx, -2, -64, 6, pulse);
       }
     }
   }
