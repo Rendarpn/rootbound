@@ -1,5 +1,6 @@
-// A small seeded random number generator (mulberry32): the same seed gives the same game,
-// which is what makes the screenshot scenes repeatable.
+// ROOTBOUND — the seeded dice. A small mulberry32 generator: the same seed
+// rolls the same market prices and the same weather, so the same game plays
+// the same way twice — and every screenshot scene comes out identical.
 
 export function createRandom(seed) {
   let a = seed | 0;

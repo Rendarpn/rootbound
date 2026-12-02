@@ -1,8 +1,11 @@
-// ROOTBOUND — the rules and state, with no drawing and no browser in it.
-// Plots, growth, water and soil that carry between days, weather, the living
-// market, breeding, upgrades, feats and the season report. step() advances the
-// animation clock only; days advance through endDay(), so a day always ends
-// cleanly. Nothing here allocates after createWorld returns (except small fx).
+// ROOTBOUND — the rules and the one state every number in the game comes from.
+// Coins, the day counter (1 to 28 inside each season), the season and the
+// weather, the water level and the soil level that both carry over to the next
+// day, the seed bag and the harvest basket, the daily prices with one wanted
+// crop paying a bonus, the unlocked hybrids, the three tool upgrades, the
+// feats earned and the season report. Plots grow through their stages here;
+// step() moves only the animation clock, days move only through endDay(), so
+// a day always ends cleanly. No drawing and no browser in this file.
 import { BEDS, SEASONS, SEASON_DAYS } from './config.js';
 import { CROP_BY_ID, CROPS } from './crops.js';
 
