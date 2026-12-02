@@ -160,6 +160,9 @@ async function boot() {
       case 'sellAll':
         world.sellAll();
         break;
+      case 'fillOrder':
+        world.fillOrder(b.data);
+        break;
       case 'buyUpgrade':
         world.buyUpgrade(b.data);
         break;

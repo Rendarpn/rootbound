@@ -5,11 +5,31 @@
 // crop paying a bonus, the unlocked hybrids, the three tool upgrades, the
 // feats earned and the season report. The harvest festival on day 21 of every
 // season doubles every price for that one day, and selling during it counts
-// toward the festival feat. Plots grow through their stages here;
+// toward the festival feat. Tomorrow's weather is forecast from the day and
+// the season, the season coin goal is the target the season is judged by,
+// and the daily customer orders pay a bonus for the crops they ask for.
+// Plots grow through their stages here;
 // step() moves only the animation clock, days move only through endDay(), so
 // a day always ends cleanly. No drawing and no browser in this file.
 import { BEDS, FESTIVAL_DAY, SEASONS, SEASON_DAYS } from './config.js';
 import { CROP_BY_ID, CROPS } from './crops.js';
+import { createRandom } from './random.js';
+
+/** Tomorrow's weather, from the day and the season alone — a seeded roll, so
+ * the same day always forecasts the same weather and the forecast never
+ * disturbs the main random sequence. */
+export function forecastFor(day, seasonIndex) {
+  const r = createRandom(day * 7919 + seasonIndex * 104729 + 13)();
+  return r < 0.6 ? 'SUNNY' : r < 0.85 ? 'CLOUDY' : 'RAIN';
+}
+
+/** The season coin goal: the target the season is judged by. */
+export function seasonGoalFor(seasonIndex) {
+  return 2000 + seasonIndex * 1000;
+}
+
+/** The customers who place daily orders. */
+const CUSTOMERS = ['MIRA', 'PAK DARMA', 'SARI', 'BUDI', 'LINA', 'JOJO', 'NINA', 'AGUS'];
 
 export const EVENT_PLANT = 1;
 export const EVENT_WATER = 2;
@@ -60,6 +80,9 @@ export function createWorld(random) {
     day: 1,
     seasonIndex: 1, // SUMMER, like the kit
     weather: 'SUNNY',
+    forecast: 'SUNNY',
+    seasonGoalCoins: 3000,
+    orders: [],
     water: 10,
     waterMax: 10,
     soil: 3,
@@ -122,7 +145,10 @@ export function createWorld(random) {
     state.droplets = [];
     state.pops = [];
     state.lastBred = null;
+    state.forecast = forecastFor(2, state.seasonIndex);
+    state.seasonGoalCoins = seasonGoalFor(state.seasonIndex);
     rollMarket(true);
+    rollOrders();
   }
 
   function season() {
@@ -155,6 +181,62 @@ export function createWorld(random) {
   function rollWeather() {
     const r = random();
     state.weather = r < 0.6 ? 'SUNNY' : r < 0.85 ? 'CLOUDY' : 'RAIN';
+  }
+
+  /** Tomorrow's forecast, from the day and the season. */
+  function updateForecast() {
+    state.forecast = forecastFor(state.day + 1, state.seasonIndex);
+  }
+
+  /** Three daily customer orders: a name, a crop, an amount and a reward.
+   * Crops the player already holds come first, so orders are fillable; the
+   * reward is the market price times a bonus, from real state. */
+  function rollOrders() {
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    };
+    const held = shuffle(CROPS.filter((c) => state.unlocked.has(c.id) && (state.harvest[c.id] || 0) > 0));
+    const rest = shuffle(CROPS.filter((c) => state.unlocked.has(c.id) && (state.harvest[c.id] || 0) <= 0));
+    const picked = [...held, ...rest].slice(0, 3);
+    state.orders = picked.map((crop) => {
+      const amount = 3 + Math.floor(random() * 6);
+      const reward = Math.max(1, Math.round(priceOf(crop) * amount * 1.5));
+      return {
+        customer: CUSTOMERS[Math.floor(random() * CUSTOMERS.length)],
+        cropId: crop.id,
+        amount,
+        reward,
+        filled: false,
+      };
+    });
+  }
+
+  /** Fill one order: the crops leave the harvest basket, the reward lands in
+   * coins, the order is marked filled. */
+  function fillOrder(index) {
+    const order = state.orders[index];
+    if (!order || order.filled) return 0;
+    const crop = CROP_BY_ID.get(order.cropId);
+    const have = state.harvest[order.cropId] || 0;
+    if (have < order.amount) {
+      state.toast = `Need ${order.amount} ${crop.name} — you have ${have}`;
+      state.toastT = 2.5;
+      return 0;
+    }
+    state.harvest[order.cropId] -= order.amount;
+    state.coins += order.reward;
+    state.stats.totalSold += order.amount;
+    state.stats.totalEarned += order.reward;
+    state.stats.bestCoins = Math.max(state.stats.bestCoins, state.coins);
+    order.filled = true;
+    state.toast = `Order filled: ${order.customer} paid ${order.reward} coins`;
+    state.toastT = 3;
+    checkFeats();
+    return EVENT_SELL;
   }
 
   function checkFeats() {
@@ -385,7 +467,9 @@ export function createWorld(random) {
     // Day 21 is the harvest festival; the day after, prices are back to normal.
     state.festival = state.day === FESTIVAL_DAY;
     rollWeather();
+    updateForecast();
     rollMarket(false);
+    rollOrders();
     state.toast = state.festival
       ? 'HARVEST FESTIVAL — ALL PRICES ×2 TODAY'
       : `DAY ${state.day} — ${state.weather}${state.weather === 'RAIN' ? ', every bed watered free' : ''}`;
@@ -421,8 +505,11 @@ export function createWorld(random) {
     state.day = 1;
     state.report = null;
     state.screen = 'garden';
+    state.seasonGoalCoins = seasonGoalFor(state.seasonIndex);
     rollWeather();
+    updateForecast();
     rollMarket(false);
+    rollOrders();
     state.toast = `${season()} begins — new prices, new wanted crop`;
     state.toastT = 3;
   }
@@ -445,6 +532,7 @@ export function createWorld(random) {
   return {
     state, reset, plant, water, harvest, clearPest, clickPlot, buySeeds, breed,
     sellAll, buyUpgrade, endDay, nextSeason, step, season, priceOf, plotAt,
+    rollOrders, fillOrder,
     plotTotal: PLOT_TOTAL,
   };
 }

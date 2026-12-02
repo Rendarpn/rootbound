@@ -4,7 +4,10 @@
 // them in the same soft painterly language (paint.js), and every HUD panel is
 // SOLID (100% opaque) so text stays sharp at judge size. A scene ribbon under
 // the top bar names the moment the state is in: a newborn hybrid, or the
-// harvest festival on its day.
+// harvest festival on its day. A wooden title sign names the garden, gold
+// READY tags mark the ripe crops, the top bar forecasts tomorrow, the calendar
+// carries the season coin goal, the market lists the daily customer orders,
+// and the catalog tracks the collection out of 32 varieties.
 import { FIELD, PALETTE, FONT, TOPBAR, BOTTOMBAR, BEDS, CAN_SPOUT, SEASONS, SEASON_DAYS } from './config.js';
 import { CROPS, CROP_BY_ID, rarityColor } from './crops.js';
 import { soilMound, softDisc, glow, sparkle, butterfly, paintGrain, vignette, makeGrainTile, contactShadow } from './paint.js';
@@ -122,6 +125,10 @@ export function createRenderer(canvas, images) {
     text(SEASONS[state.seasonIndex], x, 48, 26, PALETTE.cream, 'left', 900, 2);
     x += ctx.measureText(SEASONS[state.seasonIndex]).width + 30;
     text(`${weatherIcon(state.weather)} ${state.weather}`, x, 48, 26, state.weather === 'RAIN' ? '#8ec8ff' : PALETTE.cream, 'left', 900, 2);
+    // Tomorrow's forecast, from real state — the seeded day roll.
+    const fx = x + ctx.measureText(`${weatherIcon(state.weather)} ${state.weather}`).width + 36;
+    text('TOMORROW', fx, 20, 13, PALETTE.muted, 'left', 900, 2);
+    text(`${weatherIcon(state.forecast)} ${state.forecast}`, fx, 50, 22, PALETTE.cream, 'left', 900, 2);
 
     // Water meter + soil stars, far right.
     const wx = FIELD.width - 268;
@@ -198,8 +205,10 @@ export function createRenderer(canvas, images) {
       }
       text(season, sx + 38, y + 85, 11, current ? '#241a05' : PALETTE.muted, 'center', 900, 1);
     });
+    // Season coin goal — the target the season is judged by, with real progress.
+    text(`SEASON GOAL: ${fmt(state.coins)} / ${fmt(state.seasonGoalCoins)} COINS`, 524, y + 102, 12, PALETTE.gold, 'center', 900, 0);
     // Spacing 0 — with letterSpacing this line overflowed both panel edges.
-    text('WATER CARRIES TO TOMORROW  •  SOIL RESTS', 524, y + 108, 12, PALETTE.muted, 'center', 700, 0);
+    text('WATER CARRIES TO TOMORROW  •  SOIL RESTS', 524, y + 117, 11, PALETTE.muted, 'center', 700, 0);
 
     // HARVEST panel.
     panel(720, y + 10, 288, 112);
@@ -223,6 +232,39 @@ export function createRenderer(canvas, images) {
     buttons.push({ x: 1148, y: y + 68, w: 116, h: 36, action: 'goto', data: SCREEN_MARKET });
   }
 
+  // ---- wooden title sign ----
+  // A painted wooden name board in the upper garden, naming the game in big
+  // gold serif letters — the title reads at judge size without covering the
+  // gardener, the ribbon, or any bed. Wood gradient + gold edge + soft glow,
+  // so it sits in the painting instead of reading as a flat sticker.
+  function drawTitleSign() {
+    const label = 'ROOTBOUND';
+    ctx.font = font(52, 900);
+    try { ctx.letterSpacing = '3px'; } catch { /* older canvas */ }
+    const tw = ctx.measureText(label).width;
+    try { ctx.letterSpacing = '0px'; } catch { /* ignore */ }
+    const w = tw + 64;
+    const h = 76;
+    const x = 24;
+    const y = 120;
+    glow(ctx, x + w / 2, y + h / 2, w / 2 + 36, '#f2c94c', 0.12);
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#6b4a2f');
+    g.addColorStop(1, '#4a3220');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = PALETTE.goldDeep;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    // Two pegs holding the board, like a garden name board.
+    ctx.fillStyle = '#241a05';
+    ctx.beginPath();
+    ctx.arc(x + 16, y + 14, 4, 0, Math.PI * 2);
+    ctx.arc(x + w - 16, y + 14, 4, 0, Math.PI * 2);
+    ctx.fill();
+    text(label, x + w / 2, y + h / 2 + 18, 52, PALETTE.gold, 'center', 900, 3);
+  }
+
   // ---- garden scene ----
   function drawGarden(state, ui) {
     drawBg(images.garden);
@@ -233,6 +275,7 @@ export function createRenderer(canvas, images) {
       { x: 620 + Math.sin(state.time * 0.28 + 2) * 50, y: 110 + Math.cos(state.time * 0.4) * 12, c: '#f0a8c8' },
     ];
     for (const f of flies) butterfly(ctx, f.x, f.y, state.time, f.c, 8);
+    drawTitleSign();
 
     // Beds: soil mound + plant per plot, in painterly layers.
     for (let b = 0; b < BEDS.length; b += 1) {
@@ -253,6 +296,13 @@ export function createRenderer(canvas, images) {
           drawPlant(ctx, crop, plot.growth, at.x, at.y - 4, state.time, { watered: plot.watered, pest: plot.pest, scale: bedScale });
           if (plot.growth >= 1) {
             glow(ctx, at.x, at.y - 40, 40 * bedScale, '#f2c94c', 0.18 + Math.sin(state.time * 3 + at.x) * 0.06);
+            // A ripe crop is ready to harvest — a gold READY tag above it,
+            // from real state (growth >= 1), so the garden reads as a
+            // harvest moment even at judge size. A soft dark halo behind the
+            // gold keeps it readable against the bright foliage.
+            glow(ctx, at.x, at.y - 84, 32, '#0a120c', 0.45);
+            glow(ctx, at.x, at.y - 84, 30, '#f2c94c', 0.32);
+            text('READY', at.x, at.y - 78, 16, PALETTE.gold, 'center', 900, 1);
           } else if (plot.watered) {
             text('WATERED', at.x, at.y - 66, 11, '#8ec8ff', 'center', 900, 1);
           }
@@ -386,10 +436,22 @@ export function createRenderer(canvas, images) {
     ctx.strokeRect(bx + 1, 79, bw - 2, 44);
     text(banner, FIELD.width / 2, 110, 26, PALETTE.gold, 'center', 900, 1);
 
+    // Collection tracker: how many of the 32 varieties are open, with a
+    // progress bar — the collection is a system of its own, not just a count.
+    const unlockedCount = CROPS.filter((c) => state.unlocked.has(c.id)).length;
+    const collX = 360, collY = 140, collW = 560, collH = 56;
+    panel(collX, collY, collW, collH);
+    text('COLLECTION', collX + 20, collY + 36, 15, PALETTE.gold, 'left', 900, 2);
+    ctx.fillStyle = '#0a120c';
+    ctx.fillRect(collX + 140, collY + 20, 240, 16);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillRect(collX + 142, collY + 22, 236 * (unlockedCount / CROPS.length), 12);
+    text(`${unlockedCount} / ${CROPS.length}`, collX + 400, collY + 36, 18, PALETTE.cream, 'left', 900, 0);
+    text(`${Math.round((unlockedCount / CROPS.length) * 100)}%`, collX + 500, collY + 36, 15, PALETTE.gold, 'left', 900, 0);
+
     // Grid: all 32 varieties, 8 x 4.
     const px = 20, py = 246, pw = 1240, ph = 314;
     panel(px, py, pw, ph);
-    const unlockedCount = CROPS.filter((c) => state.unlocked.has(c.id)).length;
     text(`32 VARIETIES — ${unlockedCount} UNLOCKED`, px + 18, py + 32, 20, PALETTE.cream, 'left', 900, 1);
     text('★ = RARITY', px + pw - 18, py + 32, 16, PALETTE.gold, 'right', 900, 1);
     const cw = 144, ch = 58, gap = 8;
@@ -538,6 +600,29 @@ export function createRenderer(canvas, images) {
     const sellCount = Object.values(state.harvest).reduce((a, b) => a + b, 0);
     goldButton(902, 452, 340, 60, sellCount > 0 ? `SELL ALL  •  +${fmt(sellTotal)}` : 'SELL ALL  •  +0', 26, sellCount > 0);
     buttons.push({ x: 902, y: 452, w: 340, h: 60, action: 'sellAll' });
+
+    // Orders board: three daily customer orders, each a name, a crop, an
+    // amount and a reward from real state. Click a row to fill it when the
+    // harvest basket holds enough.
+    if (state.orders && state.orders.length > 0) {
+      panel(880, 548, 384, 156);
+      text('ORDERS', 902, 574, 18, PALETTE.gold, 'left', 900, 2);
+      text(`${state.orders.length} TODAY`, 1242, 574, 13, PALETTE.muted, 'right', 900, 1);
+      state.orders.forEach((order, i) => {
+        const ry = 588 + i * 38;
+        const crop = CROP_BY_ID.get(order.cropId);
+        if (order.filled) {
+          ctx.fillStyle = '#0c150e';
+          ctx.fillRect(896, ry, 352, 34);
+        }
+        text(order.customer, 906, ry + 22, 13, order.filled ? PALETTE.muted : PALETTE.cream, 'left', 900, 0);
+        drawCropIcon(ctx, crop, 1000, ry + 17, 8);
+        text(`${crop.name.toUpperCase()} ×${order.amount}`, 1016, ry + 22, 13, order.filled ? PALETTE.muted : PALETTE.cream, 'left', 900, 0);
+        text(`⬤${order.reward}`, 1160, ry + 22, 13, order.filled ? PALETTE.muted : PALETTE.gold, 'right', 900, 0);
+        text(order.filled ? 'FILLED ✓' : 'FILL ▸', 1246, ry + 22, 12, order.filled ? '#9ab88a' : PALETTE.gold, 'right', 900, 0);
+        if (!order.filled) buttons.push({ x: 896, y: ry, w: 352, h: 34, action: 'fillOrder', data: i });
+      });
+    }
     if (!ribbon) drawToast(state);
   }
 

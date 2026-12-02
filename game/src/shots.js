@@ -6,6 +6,7 @@
 import { CAN_SPOUT } from './config.js';
 import { CROP_BY_ID } from './crops.js';
 import { SCREEN_GARDEN, SCREEN_CATALOG, SCREEN_MARKET, SCREEN_REPORT } from './render.js';
+import { forecastFor } from './world.js';
 
 function setPlot(state, bed, plot, cropId, growth, watered = false, pest = false) {
   const p = state.plots[bed * 6 + plot];
@@ -25,6 +26,7 @@ function stageGarden(world, ui) {
   s.soil = 3;
   s.weather = 'SUNNY';
   s.seasonIndex = 1;
+  s.forecast = forecastFor(13, 1);
   s.selectedSeed = 'tomato';
   s.seeds = { tomato: 12, carrot: 8, pumpkin: 5, sunflower: 20, lavender: 4, blueberry: 3 };
   s.harvest = { tomato: 34, carrot: 48, pumpkin: 12, wheat: 60 };
@@ -99,6 +101,9 @@ function stageMarket(world, ui) {
   };
   s.harvest = { tomato: 12, carrot: 20, pumpkin: 8, wheat: 30 };
   s.seeds = { tomato: 12, carrot: 8, pumpkin: 5, sunflower: 20, wheat: 10, cabbage: 6 };
+  // The customer orders are rolled from these real prices and this harvest,
+  // so the rewards on the board match the prices on the right.
+  world.rollOrders();
   s.time = 2.5;
   ui.screen = SCREEN_MARKET;
   ui.topMiddle = 'HARVEST FESTIVAL — ALL PRICES ×2';
