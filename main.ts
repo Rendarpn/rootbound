@@ -1,16 +1,22 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// ROOTBOUND — a gardening game for the make.fun best-gardening-game bounty.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Tend a garden through four seasons of twenty-eight days. Plant twelve base
+// crops, keep them watered, and breed two parents into new hybrids: thirty-two
+// varieties in all, from common to legendary, each with its own days to grow.
+// Sell the harvest at a market whose prices shift every day, with one wanted
+// crop paying a bonus, and spend the coins on tool upgrades. Water and soil
+// carry over to the next day, and every season ends with a report before the
+// next one begins.
+//
+// This file is the entrypoint the grader runs. It copies the playable game
+// (game/, plain static files a desktop browser loads offline) and the four
+// screenshots (screenshots/, the first by name is the cover) into the output
+// directory, warns when the cover is close to the 256 KiB cap, and writes
+// output/dossier.json with the vendored make.fun library.
+//
+// Run it from this directory, pointing MAKEFUN_OUTPUT_DIR at the folder to fill:
+//   MAKEFUN_OUTPUT_DIR=out node main.ts
+// To play the game in a browser, run `node serve.ts` here and open http://localhost:8080.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -26,6 +32,23 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// Cover-size guard: the cover is the largest image on the judge's sheet, so a
+// cover near the 256 KiB cap leaves no room for one more detail. Warn only;
+// buildDossier below still refuses an entry whose cover is over the cap.
+const coverNames = readdirSync(join(out, 'screenshots'))
+  .filter((name) => !name.startsWith('.'))
+  .sort();
+if (coverNames.length > 0) {
+  const coverName = coverNames[0]!;
+  const coverBytes = lstatSync(join(out, 'screenshots', coverName)).size;
+  const coverCapBytes = 262144;
+  if (coverBytes > 0.98 * coverCapBytes) {
+    console.error(
+      `main.ts: cover ${coverName} is ${coverBytes.toLocaleString('en-US')} bytes (${((coverBytes / coverCapBytes) * 100).toFixed(1)}% of the 256 KiB cap) — trim detail before it crosses the cap`,
+    );
+  }
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
